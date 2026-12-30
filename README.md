@@ -740,9 +740,66 @@ _What this step shows: GitHub Actions green on the pushed commit._
 <details>
 <summary><b>Stage 13 — Kubernetes (kind)</b></summary>
 
-<!-- IMG_STAGE_13 -->
+The image is loaded into the cluster's node, because a kind node cannot see the host
+Docker daemon's images and there is no registry to pull from:
 
-_What this step shows: the identical image serving traffic from a local cluster._
+![Stage 13 — loading the image into the node](docs/img/stage-13-load.png)
+
+```text
+$ sudo kind load docker-image xg-api:1.0.0 --name xg
+Image: "xg-api:1.0.0" with ID "sha256:a2d878..." not yet present on node
+       "xg-control-plane", loading...
+```
+
+The manifests apply cleanly — Deployment, Service and HPA in one command:
+
+![Stage 13 — Service and ClusterIP](docs/img/stage-13-service.png)
+
+```text
+$ kubectl apply -f deploy/k8s/
+deployment.apps/xg-api created
+horizontalpodautoscaler.autoscaling/xg-api-hpa created
+service/xg-api created
+
+$ kubectl get svc xg-api
+NAME     TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)   AGE
+xg-api   ClusterIP   10.96.171.158    <none>        80/TCP    2m36s
+```
+
+And the pod reaches `1/1 Running` — that `1/1` is the readiness probe on `/health`,
+so Kubernetes has already confirmed the service is answering before it routes traffic:
+
+![Stage 13 — serving through the Service](docs/img/stage-13-curl.png)
+
+```text
+$ kubectl port-forward service/xg-api 8000:80
+$ curl http://localhost:8000/health
+{"status":"ok","model_loaded":true,"champion":"xgboost", ...}
+$ curl -X POST http://localhost:8000/predict -d '{"x": 108, "y": 40, ...}'
+{"xg":0.1717,"xg_percent":17.2,"chance_quality":"high", ...}
+```
+
+Same image, same artefact, same 0.1717 — now behind a `ClusterIP` Service with a
+declared HPA instead of a bare `docker run`.
+
+**The HPA actually measuring.** On kind the kubelet presents a self-signed certificate,
+so metrics-server refuses to scrape it and the HPA sits at `<unknown>` until the flag
+is added. Once it is:
+
+![Stage 13 — the HPA reporting real utilisation](docs/img/stage-13-hpa.png)
+
+```text
+$ kubectl top nodes
+xg-control-plane   160m   2%   1224Mi   7%
+
+$ kubectl get hpa
+NAME         REFERENCE          TARGETS   MINPODS   MAXPODS   REPLICAS
+xg-api-hpa   Deployment/xg-api  3%/70%    1         3         1
+```
+
+3% against a 70% target, so one replica is correct — scaling here would be a lie
+without a load generator, and the point being demonstrated is that the autoscaler can
+see the workload.
 
 </details>
 
