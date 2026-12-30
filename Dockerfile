@@ -16,7 +16,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Only what the service actually needs - no notebooks, no raw data, no figures.
-COPY features.py download_data.py predict.py ./
+COPY features.py download_data.py scoring.py predict.py ./
 COPY models/xg_pipeline.joblib models/
 COPY models/metrics.json models/
 
