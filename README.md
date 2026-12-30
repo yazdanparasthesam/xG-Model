@@ -185,7 +185,7 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 # 3. run the tests
-pytest -q                          # 18 passed
+pytest -q                          # 23 passed
 
 # 4. (optional) rebuild the dataset from StatsBomb - about 2 minutes
 python download_data.py
@@ -283,13 +283,42 @@ XGBoost and LightGBM), runs as a non-root user, and declares a `HEALTHCHECK` aga
 
 ## Deployment
 
-### Render (used for the live demo)
+The model is served two ways, and both are in this repository: a **FastAPI + Docker**
+service for programmatic use, and a **Streamlit app** for people who want to click.
+
+### Streamlit Community Cloud (live demo)
+
+The app loads `models/xg_pipeline.joblib` in-process, so it needs no backend:
 
 1. Push the repository to GitHub.
-2. In Render, choose **New → Blueprint** and point it at the repository — it reads
-   [`deploy/render.yaml`](deploy/render.yaml).
-3. Or configure manually: **New → Web Service**, runtime **Docker**, health check path
-   `/health`.
+2. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
+3. **New app** → repository `yazdanparasthesam/xG-Model`, branch `main`,
+   main file path `streamlit_app.py`.
+4. Advanced settings → Python **3.12** → **Deploy**.
+
+`packages.txt` asks Streamlit to `apt-get install libgomp1`, which XGBoost and LightGBM
+require at runtime — without it the app builds, starts, and then dies on the first
+prediction.
+
+**Live demo:** _add the Streamlit URL here after deploying_
+
+The same file also runs locally:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+### Render (Docker service)
+
+For a JSON API rather than a UI:
+
+1. Push the repository to GitHub.
+2. Render → **New → Web Service** → connect the repository.
+3. Runtime **Docker**, Dockerfile path `./Dockerfile`, instance type **Free**,
+   health check path `/health`.
+4. Deploy.
+
+`deploy/render.yaml` captures the same configuration for Render's Blueprint flow.
 
 **Live API:** _add the deployed URL here after deploying_
 **Swagger UI:** _`<url>/docs`_
@@ -317,8 +346,6 @@ kubectl patch deployment metrics-server -n kube-system --type=json \
   -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
 ```
 
----
-
 ## Project structure
 
 ```
@@ -329,7 +356,8 @@ kubectl patch deployment metrics-server -n kube-system --type=json \
 ├── features.py                shared feature definition + preprocessing pipeline
 ├── train.py                   tuning, calibration probe, evaluation, export
 ├── predict.py                 FastAPI service
-├── streamlit_app.py           interactive demo
+├── scoring.py                 shot -> probability, shared by API and app
+├── streamlit_app.py           interactive demo (standalone or API-backed)
 ├── data/
 │   ├── shots.csv              the committed dataset (17,094 shots)
 │   └── README.md              column dictionary and licence
@@ -337,12 +365,13 @@ kubectl patch deployment metrics-server -n kube-system --type=json \
 │   ├── xg_pipeline.joblib     fitted pipeline (the deployed artefact)
 │   └── metrics.json           every model's CV and held-out scores
 ├── figures/                   EDA, calibration, importance, xG surface
-├── tests/                     18 unit and API tests
+├── tests/                     23 unit and API tests
 ├── deploy/
 │   ├── render.yaml            Render blueprint
 │   └── k8s/                   Deployment, Service, HPA
 ├── Dockerfile
 ├── requirements.txt
+├── packages.txt               apt packages for Streamlit Cloud (libgomp1)
 ├── Makefile                   shortcuts for every step above
 └── .github/workflows/ci.yml   tests + container build + smoke test
 ```
@@ -383,6 +412,7 @@ pytest -q      # 18 passed
 
 - `tests/test_geometry.py` — distance, angle and cone geometry, including
   floating-point edge cases that would silently degrade every prediction
+- `tests/test_scoring.py` — local and API paths return the same probability for the same shot
 - `tests/test_api.py` — contract tests: probability bounds, monotonicity (closer beats
   farther, central beats wide), penalty handling, defender effects, validation errors,
   batch totals

@@ -52,6 +52,8 @@ md("""
 code("""
 import json
 import warnings
+
+from scipy.optimize import OptimizeWarning
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -78,6 +80,7 @@ from features import (
 )
 
 warnings.filterwarnings("ignore", category=UserWarning)
+warnings.filterwarnings("ignore", category=OptimizeWarning)
 pd.set_option("display.max_columns", 50)
 plt.rcParams["figure.dpi"] = 110
 FIG = Path("figures"); FIG.mkdir(exist_ok=True)

@@ -1,0 +1,4 @@
+# Streamlit Community Cloud installs these with apt before pip.
+# XGBoost and LightGBM both link against OpenMP at runtime; without it the app
+# imports fine and then crashes on the first prediction.
+libgomp1

@@ -7,7 +7,8 @@ the saved pipeline is loadable and that serving has not drifted from training.
 import pytest
 from fastapi.testclient import TestClient
 
-from predict import PENALTY_XG, app
+from predict import app
+from scoring import PENALTY_XG
 
 
 @pytest.fixture(scope="module")

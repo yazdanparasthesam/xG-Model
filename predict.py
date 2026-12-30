@@ -18,23 +18,16 @@ from pathlib import Path
 from typing import Literal
 
 import joblib
-import numpy as np
-import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from download_data import shot_angle, shot_distance
-from features import CATEGORICAL_FEATURES, FEATURES, NUMERIC_FEATURES
+from features import FEATURES
+from scoring import score_shot
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "xg_pipeline.joblib"
 METRICS_PATH = ROOT / "models" / "metrics.json"
-
-#: Penalties are excluded from training (see train.py). Their conversion rate is
-#: stable at roughly 76%, so the service returns that directly instead of asking
-#: the model to extrapolate to a shot type it never saw.
-PENALTY_XG = 0.76
 
 STATE: dict = {}
 
@@ -160,89 +153,13 @@ class BatchResponse(BaseModel):
     expected_goals_total: float
 
 
-def _quality_label(xg: float) -> str:
-    if xg < 0.05:
-        return "low"
-    if xg < 0.15:
-        return "medium"
-    if xg < 0.35:
-        return "high"
-    return "big"
-
-
-def _to_frame(shot: ShotRequest) -> pd.DataFrame:
-    """Build one row with every column the pipeline expects."""
-    distance = shot_distance(shot.x, shot.y)
-    angle = shot_angle(shot.x, shot.y)
-
-    row = {column: None for column in NUMERIC_FEATURES}
-    row.update(
-        {
-            "distance": distance,
-            "angle": angle,
-            "x": shot.x,
-            "y": shot.y,
-            "under_pressure": int(shot.under_pressure),
-            "first_time": int(shot.first_time),
-            "one_on_one": int(shot.one_on_one),
-            "aerial_won": int(shot.aerial_won),
-            "open_goal": int(shot.open_goal),
-            "deflected": int(shot.deflected),
-            "prev_is_cross": int(shot.prev_is_cross),
-            "prev_is_through_ball": int(shot.prev_is_through_ball),
-            "prev_is_cutback": int(shot.prev_is_cutback),
-            "defenders_in_cone": shot.defenders_in_cone,
-            "nearest_defender_dist": shot.nearest_defender_dist,
-            "mean_defender_cone_dist": shot.mean_defender_cone_dist,
-            "n_defenders_in_box": shot.n_defenders_in_box,
-            "n_attackers_in_box": shot.n_attackers_in_box,
-            "gk_distance_from_goal_line": shot.gk_distance_from_goal_line,
-            "gk_offset_from_centre": shot.gk_offset_from_centre,
-            "has_freeze_frame": int(shot.defenders_in_cone is not None),
-        }
-    )
-    # distance to the keeper is derived when the keeper position is supplied
-    if shot.gk_distance_from_goal_line is not None and shot.gk_offset_from_centre is not None:
-        gk_x = 120.0 - shot.gk_distance_from_goal_line
-        gk_y = 40.0 + shot.gk_offset_from_centre
-        row["distance_to_goalkeeper"] = float(np.hypot(gk_x - shot.x, gk_y - shot.y))
-
-    for column in CATEGORICAL_FEATURES:
-        if column == "body_part":
-            row[column] = shot.body_part
-        elif column == "technique":
-            row[column] = shot.technique
-        elif column == "shot_type":
-            row[column] = shot.shot_type
-        elif column == "play_pattern":
-            row[column] = shot.play_pattern
-        elif column == "prev_event_type":
-            row[column] = shot.prev_event_type
-
-    return pd.DataFrame([row])[FEATURES]
-
-
 def _score(shot: ShotRequest) -> ShotResponse:
     model = STATE.get("model")
     if model is None:
         raise HTTPException(status_code=503, detail="model not loaded")
 
-    if shot.shot_type == "Penalty":
-        xg = PENALTY_XG
-        penalty = True
-    else:
-        xg = float(model.predict_proba(_to_frame(shot))[:, 1][0])
-        penalty = False
-
-    return ShotResponse(
-        xg=round(xg, 4),
-        xg_percent=round(xg * 100, 1),
-        chance_quality=_quality_label(xg),
-        distance=round(shot_distance(shot.x, shot.y), 2),
-        angle_degrees=round(float(np.degrees(shot_angle(shot.x, shot.y))), 1),
-        penalty_assumed=penalty,
-        model=STATE.get("champion", "unknown"),
-    )
+    result = score_shot(model, shot.model_dump(), STATE.get("champion", "unknown"))
+    return ShotResponse(**result)
 
 
 @app.get("/", tags=["meta"])
