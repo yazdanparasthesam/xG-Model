@@ -1,0 +1,14 @@
+# Render blueprint - deploys the API from the repository root.
+# Dashboard: https://dashboard.render.com/blueprints
+services:
+  - type: web
+    name: xg-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"

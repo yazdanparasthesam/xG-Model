@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xg-api
+  labels:
+    app: xg-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xg-api
+  template:
+    metadata:
+      labels:
+        app: xg-api
+    spec:
+      containers:
+        - name: xg-api
+          image: xg-api:1.0.0
+          # The image is built locally and loaded into the cluster with
+          # `kind load docker-image`, so there is nothing to pull from a registry.
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.ipynb_checkpoints
+data/
+figures/
+notebook.ipynb
+tests/
+deploy/
+*.md
+!models/metrics.json

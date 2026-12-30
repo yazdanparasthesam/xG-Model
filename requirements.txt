@@ -1,0 +1,20 @@
+# Core inference stack (needed by predict.py and the deployed container)
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+joblib==1.5.3
+numpy==2.3.5
+pandas==2.2.3
+scikit-learn==1.6.1
+
+# Model families used in training
+xgboost==3.4.1
+lightgbm==4.7.0
+
+# Notebook and demo UI (not required by the API container)
+matplotlib==3.11.2
+streamlit==1.68.0
+
+# Testing and analysis
+pytest==9.0.3
+httpx==0.28.1

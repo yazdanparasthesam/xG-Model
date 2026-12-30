@@ -1,0 +1,130 @@
+{
+  "meta": {
+    "shots_modelled": 16545,
+    "shots_total": 17094,
+    "penalties_excluded": 549,
+    "train_matches": 526,
+    "test_matches": 132,
+    "test_shots": 3285,
+    "features": [
+      "distance",
+      "angle",
+      "x",
+      "y",
+      "distance_to_goalkeeper",
+      "gk_distance_from_goal_line",
+      "gk_offset_from_centre",
+      "defenders_in_cone",
+      "nearest_defender_dist",
+      "mean_defender_cone_dist",
+      "n_defenders_in_box",
+      "n_attackers_in_box",
+      "has_freeze_frame",
+      "under_pressure",
+      "first_time",
+      "one_on_one",
+      "aerial_won",
+      "open_goal",
+      "deflected",
+      "prev_is_cross",
+      "prev_is_through_ball",
+      "prev_is_cutback",
+      "body_part",
+      "technique",
+      "shot_type",
+      "play_pattern",
+      "prev_event_type"
+    ],
+    "champion": "xgboost",
+    "calibration": "none"
+  },
+  "models": {
+    "logistic_regression": {
+      "cv_log_loss": 0.267842676998937,
+      "best_params": {
+        "model__C": 0.3
+      },
+      "fit_seconds": 27.3
+    },
+    "random_forest": {
+      "cv_log_loss": 0.2690125813565859,
+      "best_params": {
+        "model__min_samples_leaf": 30,
+        "model__max_features": 0.5,
+        "model__max_depth": 10,
+        "model__class_weight": null
+      },
+      "fit_seconds": 241.4
+    },
+    "xgboost": {
+      "cv_log_loss": 0.26587491641466826,
+      "best_params": {
+        "model__subsample": 0.7,
+        "model__n_estimators": 200,
+        "model__min_child_weight": 1,
+        "model__max_depth": 3,
+        "model__learning_rate": 0.05,
+        "model__colsample_bytree": 0.6
+      },
+      "fit_seconds": 29.8
+    },
+    "lightgbm": {
+      "cv_log_loss": 0.2674696900846872,
+      "best_params": {
+        "model__subsample": 1.0,
+        "model__num_leaves": 15,
+        "model__n_estimators": 200,
+        "model__min_child_samples": 50,
+        "model__learning_rate": 0.02,
+        "model__colsample_bytree": 1.0
+      },
+      "fit_seconds": 28.4
+    }
+  },
+  "test": {
+    "uncalibrated": {
+      "roc_auc": 0.7956814391507016,
+      "pr_auc": 0.35799415795743816,
+      "log_loss": 0.24428916184487764,
+      "brier": 0.06821320444094307,
+      "ece": 0.008987414239249453,
+      "precision_at_0.5": 0.6,
+      "recall_at_0.5": 0.13494809688581316,
+      "f1_at_0.5": 0.22033898305084745,
+      "base_rate": 0.08797564687975647
+    },
+    "model": {
+      "roc_auc": 0.7956814391507016,
+      "pr_auc": 0.35799415795743816,
+      "log_loss": 0.24428916184487764,
+      "brier": 0.06821320444094307,
+      "ece": 0.008987414239249453,
+      "precision_at_0.5": 0.6,
+      "recall_at_0.5": 0.13494809688581316,
+      "f1_at_0.5": 0.22033898305084745,
+      "base_rate": 0.08797564687975647
+    },
+    "statsbomb_xg_benchmark": {
+      "roc_auc": 0.7921409630372214,
+      "pr_auc": 0.37713715659480707,
+      "log_loss": 0.2451601199916595,
+      "brier": 0.06737540554867638,
+      "ece": 0.014251390953455102,
+      "precision_at_0.5": 0.6615384615384615,
+      "recall_at_0.5": 0.14878892733564014,
+      "f1_at_0.5": 0.24293785310734464,
+      "base_rate": 0.08797564687975647
+    },
+    "baseline_base_rate": {
+      "roc_auc": 0.5,
+      "pr_auc": 0.08797564687975647,
+      "log_loss": 0.2985743826554044,
+      "brier": 0.08036465553103903,
+      "ece": 0.011345620088569347,
+      "precision_at_0.5": 0.0,
+      "recall_at_0.5": 0.0,
+      "f1_at_0.5": 0.0,
+      "base_rate": 0.08797564687975647
+    }
+  }
+}

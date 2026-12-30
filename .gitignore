@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Environment
+.env
+
+# Downloader scratch files (the finished data/shots.csv IS committed)
+data/_partial.csv
+data/_completed_matches.txt
+
+# OS
+.DS_Store
