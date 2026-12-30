@@ -197,18 +197,40 @@ python train.py
 uvicorn predict:app --host 0.0.0.0 --port 8000
 ```
 
+> **If you get `No module named 'joblib'` (or `fastapi`, `matplotlib`) from `pytest`,
+> `streamlit` or `uvicorn`:** your shell is using the system Python, not the venv. Check
+> that the prompt starts with `(.venv)`. Either activate it with
+> `source .venv/bin/activate` or call the venv directly:
+>
+> ```bash
+> ./.venv/bin/pytest -q
+> ```
+>
+> `make test` and `make demo` already use `.venv/bin/...`, so they cannot hit this.
+
 Open http://localhost:8000/docs for the interactive API documentation.
 
 ### Interactive demo
 
-With the API running in one terminal:
+**[xgmodel.streamlit.app](https://xgmodel.streamlit.app)** — no installation, no API.
+
+Locally, the same app:
 
 ```bash
 streamlit run streamlit_app.py     # http://localhost:8501
 ```
 
-A Streamlit page lets you drag a shot around the pitch and see xG update, with the shot
-plotted on a half-pitch.
+The app loads `models/xg_pipeline.joblib` directly, so the API does not need to be
+running. Set `API_URL` to point it at a live service instead:
+
+```bash
+API_URL=http://localhost:8000 streamlit run streamlit_app.py
+```
+
+Open on the defaults — 12 yards out, central, right foot, open play, nobody closing
+down — and it reads **16.2%**. Tick *One on one* and it becomes **17.2%**, the same
+number the API returned in Stage 6. Context is worth about a percentage point here;
+distance and angle do most of the work.
 
 ---
 
@@ -300,7 +322,7 @@ The app loads `models/xg_pipeline.joblib` in-process, so it needs no backend:
 require at runtime — without it the app builds, starts, and then dies on the first
 prediction.
 
-**Live demo:** _add the Streamlit URL here after deploying_
+**Live demo:** [xgmodel.streamlit.app](https://xgmodel.streamlit.app)
 
 The same file also runs locally:
 
@@ -320,8 +342,8 @@ For a JSON API rather than a UI:
 
 `deploy/render.yaml` captures the same configuration for Render's Blueprint flow.
 
-**Live API:** _add the deployed URL here after deploying_
-**Swagger UI:** _`<url>/docs`_
+The API is not currently hosted publicly — the live URL above runs the Streamlit app.
+To host the API itself, follow the four steps and add the resulting URL here.
 
 Render's free tier sleeps after inactivity, so the first request after a quiet period
 takes ~30 seconds.
@@ -407,7 +429,7 @@ first prediction.
 ## Tests and CI
 
 ```bash
-pytest -q      # 18 passed
+pytest -q      # 23 passed
 ```
 
 - `tests/test_geometry.py` — distance, angle and cone geometry, including
@@ -454,7 +476,7 @@ evidence rather than decoration.
 |---|---|---|
 | 00 | Environment | Python version and working directory |
 | 01 | Virtual environment | `python -m venv .venv` and `pip install -r requirements.txt` |
-| 02 | Test suite | `pytest -q` — 18 tests passing |
+| 02 | Test suite | `pytest -q` — 23 tests passing |
 | 03 | Training | `python train.py` — the tuning table and the calibration probe |
 | 04 | Notebook | `notebook.ipynb` executed end to end |
 | 05 | API running | `uvicorn predict:app` and the Swagger UI at `/docs` |
@@ -516,7 +538,7 @@ two commands above.
 ```text
 $ pytest -q
 ..................                                                       [100%]
-18 passed, 1 warning in 3.22s
+23 passed, 1 warning in 3.22s
 ```
 
 **A bug this stage caught.** On a clean machine `pytest -q` failed with
@@ -655,8 +677,10 @@ $ ./.venv/bin/python -m streamlit run streamlit_app.py
   Local URL: http://localhost:8501
 ```
 
-The same penalty-spot shot, same **17.2%**, rendered on a half-pitch. The demo calls the
-API rather than loading the model itself, so it cannot disagree with the service.
+The same penalty-spot shot, same **17.2%**, rendered on a half-pitch. In this run the
+demo was calling the API (via `API_URL`) rather than scoring locally, so the two could
+not disagree. Both paths now share `scoring.py`, which `tests/test_scoring.py` pins
+together.
 
 **A result worth reporting honestly.** Ticking *Under pressure* moves the number from
 17.2% to **17.3%** — it goes up, not down:
@@ -753,9 +777,23 @@ every figure travel with the code, so cloning the repository is enough to run it
 <details>
 <summary><b>Stage 11 — Live deployment</b></summary>
 
-<!-- IMG_STAGE_11 -->
+Streamlit Community Cloud builds straight from GitHub. The first attempt failed on
+`packages.txt`, not on the app: that file is fed to `apt-get` line by line and `#`
+is **not** a comment, so every word of a comment became a package name
+(`E: Unable to locate package Streamlit`, `... XGBoost`, ...). The file is now one
+line — `libgomp1` — and only that.
 
-_What this step shows: The deployed service answering a request._
+![Stage 11 — app configuration](docs/img/stage-11-deploy.png)
+
+![Stage 11 — the app live on Streamlit Community Cloud](docs/img/stage-11-live.png)
+
+The page above is https://xgmodel.streamlit.app with its default inputs: 12 yards out,
+central, right foot, open play — **16.2%**. Tick *One on one* and the same shot becomes
+**17.2%**, matching the value the API and the Swagger UI returned in Stages 6 and 9.
+Three different front ends, one model, one number.
+
+The app loads `models/xg_pipeline.joblib` in-process rather than calling the API, so
+the demo keeps working while the API stays a local/Docker artefact.
 
 </details>
 <details>

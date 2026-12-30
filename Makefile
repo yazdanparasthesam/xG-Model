@@ -1,3 +1,7 @@
+PY := .venv/bin/python
+PIP := .venv/bin/pip
+PYTEST := .venv/bin/pytest
+
 .PHONY: help venv data train test serve demo docker-build docker-run clean
 
 help:
@@ -10,25 +14,28 @@ help:
 	@echo "make docker-build  build the image"
 	@echo "make docker-run    run the container on :8000"
 
+# Every target calls the venv's own binary. Relying on the shell being activated
+# is how you end up running the system Python and getting "No module named
+# 'joblib'" from inside a project whose dependencies are all installed.
 venv:
-	python -m venv .venv
-	.venv/bin/pip install --upgrade pip
-	.venv/bin/pip install -r requirements.txt
+	python3 -m venv .venv
+	$(PIP) install --upgrade pip
+	$(PIP) install -r requirements.txt
 
 data:
-	python download_data.py
+	$(PY) download_data.py
 
 train:
-	python train.py
+	$(PY) train.py
 
 test:
-	pytest -q
+	$(PYTEST) -q
 
 serve:
-	uvicorn predict:app --host 0.0.0.0 --port 8000
+	$(PY) -m uvicorn predict:app --host 0.0.0.0 --port 8000
 
 demo:
-	streamlit run streamlit_app.py
+	$(PY) -m streamlit run streamlit_app.py
 
 docker-build:
 	docker build -t xg-api:1.0.0 .
