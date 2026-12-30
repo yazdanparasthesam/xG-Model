@@ -435,6 +435,7 @@ evidence rather than decoration.
 | 10 | Repository | The project pushed to GitHub |
 | 11 | Live deployment | The deployed service answering a request |
 | 12 | CI pipeline | GitHub Actions green on the pushed commit |
+| 13 | Kubernetes (kind) | The same image deployed to a local cluster and served through a Service |
 
 <details>
 <summary><b>Stage 0 — Environment</b></summary>
@@ -696,9 +697,27 @@ bare-metal run (0.1717), and Uvicorn runs as PID 1 inside the image.
 <details>
 <summary><b>Stage 10 — Repository</b></summary>
 
-<!-- IMG_STAGE_10 -->
+![Stage 10 — first commit](docs/img/stage-10-commit.png)
 
-_What this step shows: The project pushed to GitHub._
+```text
+$ git commit -m "xG model: EDA, tuning, FastAPI service, Docker, deployment"
+[main (root-commit) 44c2880] xG model: EDA, tuning, FastAPI service, Docker, deployment
+ 53 files changed, 22824 insertions(+)
+```
+
+![Stage 10 — pushed](docs/img/stage-10-push.png)
+
+```text
+$ git push -u origin main --force
+Writing objects: 100% (67/67), 5.55 MiB | 3.02 MiB/s, done.
+ + 2c9b2de...44c2880 main -> main (forced update)
+```
+
+**Repository:** https://github.com/yazdanparasthesam/xG-Model
+
+53 files, 5.55 MiB — the dataset, the fitted model, the executed notebook and
+every figure travel with the code, so cloning the repository is enough to run it.
+`.venv/` is git-ignored.
 
 </details>
 <details>
@@ -715,6 +734,15 @@ _What this step shows: The deployed service answering a request._
 <!-- IMG_STAGE_12 -->
 
 _What this step shows: GitHub Actions green on the pushed commit._
+
+</details>
+
+<details>
+<summary><b>Stage 13 — Kubernetes (kind)</b></summary>
+
+<!-- IMG_STAGE_13 -->
+
+_What this step shows: the identical image serving traffic from a local cluster._
 
 </details>
 
