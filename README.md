@@ -457,7 +457,7 @@ Verified end state: pod `1/1 Running`, service on `10.96.171.158`, HPA reporting
 
 ### CI/CD
 
-`.github/workflows/ci.yml` runs on every push: install → `pytest` (23 tests) → `docker build` → `/health` and `/predict` smoke tests against the running container. The badge at the top of this README reflects the latest run.
+`.github/workflows/ci.yml` runs on every push: install → `pytest` (23 tests) → `docker build` → `/health` and `/predict` smoke tests against the running container. Latest run on `main`: **green, 2m 07s** (six steps, pip cache restored). The badge at the top of this README reflects the current state.
 
 <a id="tests"></a>
 ## 🧪 Automated Tests & CI
@@ -560,7 +560,7 @@ evidence rather than decoration.
 | 09 | Container run | `docker run` plus a `curl` against the running container |
 | 10 | Repository | The project pushed to GitHub |
 | 11 | Live deployment | The deployed service answering a request |
-| 12 | CI pipeline | GitHub Actions green on the pushed commit |
+| 12 | CI pipeline | GitHub Actions green — tests, image build, container smoke test |
 | 13 | Kubernetes (kind) | The same image deployed to a local cluster and served through a Service |
 
 <details>
@@ -873,9 +873,43 @@ the demo keeps working while the API stays a local/Docker artefact.
 <details>
 <summary><b>Stage 12 — CI pipeline</b></summary>
 
-<!-- IMG_STAGE_12 -->
+The workflow runs on every push: install → `pytest` → `docker build` → start the
+container and smoke-test `/health` and `/predict`. Green on commit `f9da3fe`:
 
-_What this step shows: GitHub Actions green on the pushed commit._
+![Stage 12 — CI green](docs/img/stage-12-ci.png)
+
+| Step | Time | Result |
+|---|---|---|
+| Checkout · setup Python 3.12 | 9s | ✅ (pip cache restored) |
+| Install dependencies | 28s | ✅ |
+| Run tests | 3s | ✅ 23 passed |
+| Build the container | 1m 19s | ✅ |
+| Smoke-test the container | 4s | ✅ `/health` + `/predict` |
+| **Job total** | **2m 07s** | ✅ |
+
+**Four red runs before this one, all the same bug.** The `Dockerfile` copied the
+service by name:
+
+```dockerfile
+COPY features.py download_data.py predict.py ./
+```
+
+When inference moved into `scoring.py`, `predict.py` gained
+`from scoring import score_shot` — and that file was not in the image. So the image
+*built* fine, the container *started*, and uvicorn died on the import; `/health` never
+answered, the 30×2s retry loop exhausted, and the smoke step exited 1. Runs #5–#8 all
+failed this way, with an annotation pointing at the last step rather than the cause.
+
+The fix is one filename:
+
+```dockerfile
+COPY features.py download_data.py scoring.py predict.py ./
+```
+
+That is the specific value of a smoke test over a build test: `docker build` succeeds on
+an image that cannot serve a single request. The same class of bug — a file that exists
+in the repository but not in the container — is invisible to `pytest`, which runs
+against the source tree.
 
 </details>
 
