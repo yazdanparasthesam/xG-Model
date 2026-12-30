@@ -17,3 +17,6 @@ data/_completed_matches.txt
 
 # OS
 .DS_Store
+
+# Streamlit CLI artefacts
+.agents/
